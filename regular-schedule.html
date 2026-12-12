@@ -90,7 +90,7 @@ weekdays.forEach(([key,label,end])=>{
  finishBtn.addEventListener("click",()=>openPicker(finish,finishBtn,times(end),label+" 1차 퇴실시간"));
  start2Btn.addEventListener("click",()=>openPicker(start2,start2Btn,times(end),label+" 2차 등원시간"));
  finish2Btn.addEventListener("click",()=>openPicker(finish2,finish2Btn,times(end),label+" 2차 퇴실시간"));
- secondOn.addEventListener("change",()=>secondTimes.classList.toggle("show",secondOn.checked));
+ secondOn.addEventListener("change",()=>{secondTimes.classList.toggle("show",secondOn.checked);start2Btn.disabled=finish2Btn.disabled=!secondOn.checked;});
  off.addEventListener("change",()=>{
   startBtn.disabled=finishBtn.disabled=secondOn.disabled=off.checked;
   start2Btn.disabled=finish2Btn.disabled=off.checked||!secondOn.checked;
