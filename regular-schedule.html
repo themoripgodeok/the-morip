@@ -29,6 +29,8 @@ body.picker-open{overflow:hidden}
 .dayhead strong{font-size:17px}
 .off{font-size:14px;display:flex;align-items:center;gap:7px;color:#4b5563}
 .times{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.second-times{display:none;margin-top:12px}
+.second-times.show{display:grid}
 small{display:block;color:#64748b;margin:6px 0 0;font-size:12px}
 .disabled{opacity:.45}
 button{width:100%;border:0;border-radius:11px;background:#234a78;color:white;padding:16px;font-size:16px;font-weight:700;cursor:pointer}
@@ -69,16 +71,33 @@ function times(endHour){let arr=[];for(let h=8;h<=endHour;h++){arr.push(String(h
 weekdays.forEach(([key,label,end])=>{
  const card=document.createElement("section");card.className="card";card.id="card-"+key;
  card.innerHTML=`<div class="dayhead"><strong>${label}</strong><label class="off"><input type="checkbox" id="${key}-off"> 미등원</label></div>
- <div class="times"><div><label for="${key}-start-btn">등원시간</label><button type="button" class="time-btn" id="${key}-start-btn">시간 선택</button><input type="hidden" id="${key}-start" value=""></div>
- <div><label for="${key}-end-btn">퇴실시간</label><button type="button" class="time-btn" id="${key}-end-btn">시간 선택</button><input type="hidden" id="${key}-end" value=""></div></div>
+ <div class="times"><div><label for="${key}-start-btn">1차 등원시간</label><button type="button" class="time-btn" id="${key}-start-btn">시간 선택</button><input type="hidden" id="${key}-start" value=""></div>
+ <div><label for="${key}-end-btn">1차 퇴실시간</label><button type="button" class="time-btn" id="${key}-end-btn">시간 선택</button><input type="hidden" id="${key}-end" value=""></div></div>
+ <label class="off" style="margin-top:12px"><input type="checkbox" id="${key}-second-on"> 2차 등원 일정 추가</label>
+ <div class="times second-times" id="${key}-second-times">
+  <div><label for="${key}-start2-btn">2차 등원시간</label><button type="button" class="time-btn" id="${key}-start2-btn">시간 선택</button><input type="hidden" id="${key}-start2" value=""></div>
+  <div><label for="${key}-end2-btn">2차 퇴실시간</label><button type="button" class="time-btn" id="${key}-end2-btn">시간 선택</button><input type="hidden" id="${key}-end2" value=""></div>
+ </div>
  <small>더몰입 실제 도착 및 퇴실 기준 (30분 단위)</small>`;
  days.appendChild(card);
  const start=document.getElementById(key+"-start"), finish=document.getElementById(key+"-end");
  const startBtn=document.getElementById(key+"-start-btn"), finishBtn=document.getElementById(key+"-end-btn");
+ const start2=document.getElementById(key+"-start2"), finish2=document.getElementById(key+"-end2");
+ const start2Btn=document.getElementById(key+"-start2-btn"), finish2Btn=document.getElementById(key+"-end2-btn");
+ const secondOn=document.getElementById(key+"-second-on"), secondTimes=document.getElementById(key+"-second-times");
  const off=document.getElementById(key+"-off");
- startBtn.addEventListener("click",()=>openPicker(start,startBtn,times(end),label+" 등원시간"));
- finishBtn.addEventListener("click",()=>openPicker(finish,finishBtn,times(end),label+" 퇴실시간"));
- off.addEventListener("change",()=>{startBtn.disabled=finishBtn.disabled=off.checked;card.querySelector(".times").classList.toggle("disabled",off.checked);});
+ startBtn.addEventListener("click",()=>openPicker(start,startBtn,times(end),label+" 1차 등원시간"));
+ finishBtn.addEventListener("click",()=>openPicker(finish,finishBtn,times(end),label+" 1차 퇴실시간"));
+ start2Btn.addEventListener("click",()=>openPicker(start2,start2Btn,times(end),label+" 2차 등원시간"));
+ finish2Btn.addEventListener("click",()=>openPicker(finish2,finish2Btn,times(end),label+" 2차 퇴실시간"));
+ secondOn.addEventListener("change",()=>{secondTimes.classList.toggle("show",secondOn.checked);start2Btn.disabled=finish2Btn.disabled=!secondOn.checked;});
+ off.addEventListener("change",()=>{
+  startBtn.disabled=finishBtn.disabled=secondOn.disabled=off.checked;
+  start2Btn.disabled=finish2Btn.disabled=off.checked||!secondOn.checked;
+  secondTimes.classList.toggle("show",secondOn.checked&&!off.checked);
+  card.querySelector(".times").classList.toggle("disabled",off.checked);
+  if(off.checked){secondOn.checked=false;secondTimes.classList.remove("show");}
+ });
 });
 const picker=document.createElement("div");picker.className="picker-backdrop";picker.innerHTML=`<div class="picker-panel" role="dialog" aria-modal="true" aria-label="시간 선택"><div class="picker-head"><span class="picker-title" id="pickerTitle">시간 선택</span><button type="button" class="picker-close" id="pickerClose">닫기</button></div><div class="picker-list" id="pickerList"></div></div>`;document.body.appendChild(picker);
 let activeInput=null,activeButton=null,savedScrollY=0;
@@ -94,10 +113,19 @@ document.getElementById("scheduleForm").addEventListener("submit",e=>{
  for(const [key,label,end] of weekdays){
   const off=document.getElementById(key+"-off").checked;
   const start=document.getElementById(key+"-start").value, finish=document.getElementById(key+"-end").value;
+  const secondOn=document.getElementById(key+"-second-on").checked;
+  const start2=document.getElementById(key+"-start2").value, finish2=document.getElementById(key+"-end2").value;
   if(off){answers[key]="미등원";continue}
-  if(!start||!finish){alert(label+" 등원시간과 퇴실시간을 모두 선택해 주세요. 또는 미등원을 체크해 주세요.");return}
-  if(finish<=start){alert(label+" 퇴실시간은 등원시간보다 늦어야 합니다.");return}
-  answers[key]=`${start} - ${finish} (더몰입 등원)`;
+  if(!start||!finish){alert(label+" 1차 등원시간과 퇴실시간을 모두 선택해 주세요. 또는 미등원을 체크해 주세요.");return}
+  if(finish<=start){alert(label+" 1차 퇴실시간은 등원시간보다 늦어야 합니다.");return}
+  if(secondOn){
+   if(!start2||!finish2){alert(label+" 2차 등원시간과 퇴실시간을 모두 선택해 주세요.");return}
+   if(start2<=finish){alert(label+" 2차 등원시간은 1차 퇴실시간 이후로 선택해 주세요.");return}
+   if(finish2<=start2){alert(label+" 2차 퇴실시간은 2차 등원시간보다 늦어야 합니다.");return}
+   answers[key]=`${start} - ${finish} (더몰입 등원)\n${start2} - ${finish2} (더몰입 등원)`;
+  }else{
+   answers[key]=`${start} - ${finish} (더몰입 등원)`;
+  }
  }
  const post=document.createElement("form");post.method="POST";post.action=FORM_ACTION;post.target="_self";
  Object.entries(answers).forEach(([key,value])=>{const input=document.createElement("input");input.type="hidden";input.name="entry."+ENTRY[key];input.value=value;post.appendChild(input)});
